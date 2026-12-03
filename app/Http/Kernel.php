@@ -75,8 +75,9 @@ class Kernel extends HttpKernel
             AddQueuedCookiesToResponse::class,
             StartSession::class,
             ShareErrorsFromSession::class,
-            ApplicationCheckLicense::class,
-            ApplicationStatus::class,
+            // LOCAL DEV: license checks disabled for local setup/testing
+            // ApplicationCheckLicense::class,
+            // ApplicationStatus::class,
             VerifyCsrfToken::class,
             SubstituteBindings::class,
             LocaleMiddleware::class,

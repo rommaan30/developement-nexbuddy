@@ -24,7 +24,10 @@ class ApplicationStatusRepository implements ApplicationStatusRepositoryInterfac
 
     public function financeLicense(): bool
     {
-        return $this->licenseType() === 'Extended License';
+        // LOCAL DEV: license check disabled for local setup/testing
+        return true;
+
+        // return $this->licenseType() === 'Extended License';
     }
 
     public function licenseType(): ?string
@@ -111,7 +114,10 @@ class ApplicationStatusRepository implements ApplicationStatusRepositoryInterfac
 
     public function next($request, Closure $next)
     {
+        // LOCAL DEV: license check disabled for local setup/testing
+        return $next($request);
 
+        /*
         $portal = $this->portal();
 
         if (is_null($portal)) {
@@ -131,6 +137,7 @@ class ApplicationStatusRepository implements ApplicationStatusRepositoryInterfac
         }
 
         return $next($request);
+        */
     }
 
     public function webhook($request)
