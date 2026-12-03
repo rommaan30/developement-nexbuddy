@@ -26,8 +26,9 @@ class ChatbotCustomizeRequest extends FormRequest
             'connect_message'                    => ['sometimes', 'nullable', 'string'],
             'instructions'                       => ['required', 'string'],
             'enquiry_interests'                  => ['sometimes', 'nullable', 'array'],
-            'enquiry_interests.*.label'          => ['required_with:enquiry_interests', 'string', 'max:255'],
-            'enquiry_interests.*.keywords'       => ['nullable'],
+            // enquiry_interests is normalized to a map (label => keywords[]) before validation
+            'enquiry_interests.*'          => ['nullable', 'array'],
+            'enquiry_interests.*.*'          => ['nullable', 'string'],
             'enquiry_mandatory_fields'           => ['sometimes', 'nullable', 'array'],
             'enquiry_mandatory_fields.*.field'   => ['required_with:enquiry_mandatory_fields', 'string', 'max:64'],
             'enquiry_mandatory_fields.*.label'   => ['nullable', 'string', 'max:255'],
