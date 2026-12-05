@@ -93,6 +93,7 @@
 				id="lqd-ext-chatbot-trigger-img"
 				src="${config.avatar.startsWith('http') ? config.avatar : `${chatbotHostOrigin}${config.avatar.startsWith('/') ? config.avatar : `/${config.avatar}`}`}"
 				alt="${config.title}"
+				referrerpolicy="no-referrer"
 			/>
 			<span id="lqd-ext-chatbot-trigger-icon">
 				<svg width="16" height="10" viewBox="0 0 16 10" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
@@ -158,7 +159,7 @@
 			const promo = config.promo_banner || {};
 			const promoImage = promo.image
 				? `<div class="lqd-ext-chatbot-promo-image">
-					<img src="${promo.image}" alt="" />
+					<img src="${promo.image}" alt="" referrerpolicy="no-referrer" />
 				</div>`
 				: '';
 			const promoTitle = promo.title
