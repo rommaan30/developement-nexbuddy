@@ -7,6 +7,7 @@ use App\Extensions\Chatbot\System\Embedders\Contracts\EmbedderInterface;
 use App\Extensions\Chatbot\System\Embedders\OpenAIEmbedder;
 use App\Extensions\Chatbot\System\Models\Chatbot;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use JsonException;
 
 class KnowledgeBase
@@ -30,7 +31,11 @@ class KnowledgeBase
 
             $queryEmbedding = $generator->embeddings[0]->embedding;
         } catch (\Throwable $e) {
-            return json_encode([], JSON_THROW_ON_ERROR);
+            // Embedding provider unavailable (no balance, no credit, outage):
+            // fall back to keyword matching so the knowledge base keeps working.
+            Log::warning('Chatbot knowledge base: query embedding failed, using keyword search. ' . substr($e->getMessage(), 0, 200));
+
+            return json_encode($this->keywordSearch($query, $knowledgeBase), JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
         }
 
         $results = [];
@@ -69,6 +74,62 @@ class KnowledgeBase
     public function generator(EntityEnum $entityEnum): EmbedderInterface
     {
         return app(OpenAIEmbedder::class)->setEntity($entityEnum)->setUser($this->chatbot->user);
+    }
+
+    /**
+     * Rank knowledge base chunks by how many query words they contain.
+     * Used only when the query embedding cannot be generated.
+     *
+     * @return array<int, string>
+     */
+    private function keywordSearch(string $query, Collection $knowledgeBase): array
+    {
+        $stopWords = ['the', 'and', 'for', 'are', 'you', 'your', 'our', 'with', 'what', 'who', 'how', 'does', 'that', 'this', 'from', 'about', 'can', 'have', 'has', 'was', 'were', 'any', 'offered', 'offer'];
+
+        $words = preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($query), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $words = array_values(array_unique(array_filter(
+            $words,
+            static fn ($word) => mb_strlen($word) >= 3 && ! in_array($word, $stopWords, true)
+        )));
+
+        if ($words === []) {
+            return [];
+        }
+
+        $results = [];
+
+        foreach ($knowledgeBase as $embedding) {
+            if (! $embedding['embedding']) {
+                continue;
+            }
+
+            foreach ($embedding['embedding'] as $em) {
+                $content = (string) ($em['content'] ?? '');
+                $haystack = mb_strtolower($content);
+                $matched = 0;
+                $hits = 0;
+
+                foreach ($words as $word) {
+                    $count = mb_substr_count($haystack, $word);
+
+                    if ($count > 0) {
+                        $matched++;
+                        $hits += min($count, 5);
+                    }
+                }
+
+                if ($matched > 0) {
+                    $results[] = [
+                        'content' => $content,
+                        'score'   => $matched * 10 + $hits,
+                    ];
+                }
+            }
+        }
+
+        usort($results, static fn ($a, $b) => $b['score'] <=> $a['score']);
+
+        return array_column(array_slice($results, 0, 5), 'content');
     }
 
     private function cosineSimilarity($vec1, $vec2)
