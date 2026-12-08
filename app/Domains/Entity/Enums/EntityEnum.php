@@ -221,6 +221,7 @@ enum EntityEnum: string
     case GEMINI_EMBEDDING_EXP = 'gemini-embedding-exp';
     case GEMINI_1_5_FLASH = 'gemini-1.5-flash';
     case GEMINI_3_FLASH = 'gemini-3-flash-preview';
+    case GEMINI_3_1_FLASH_LITE = 'gemini-3.1-flash-lite';
     case GEMINI_3_1_FLASH_LIVE_PREVIEW = 'gemini-3.1-flash-live-preview';
     case GEMINI_TEXT_EMBEDDING_004 = 'text-embedding-004';
 
@@ -663,7 +664,8 @@ enum EntityEnum: string
             self::TEXT_DAVINCI_003 => 1.0,
 
             // Google Gemini
-            self::GEMINI_2_0_FLASH_LITE => 0.0004,
+            self::GEMINI_2_0_FLASH_LITE,
+            self::GEMINI_3_1_FLASH_LITE => 0.0004,
             self::GEMINI_2_0_FLASH,
             self::GEMINI_1_5_FLASH               => 0.0005,
             self::GEMINI_2_5_FLASH_PREVIEW_05_20 => 0.0033,
@@ -994,6 +996,7 @@ enum EntityEnum: string
             self::GEMINI_1_5_PRO                   => __('Gemini 1.5 Pro Complex reasoning tasks requiring more intelligence'),
             self::GEMINI_1_5_FLASH                 => __('Gemini 1.5 Flash Fast and versatile performance across a diverse variety of tasks'),
             self::GEMINI_3_FLASH                   => __('Gemini 3 Flash Advanced reasoning, coding, and multimodal capabilities with high speed'),
+            self::GEMINI_3_1_FLASH_LITE            => __('Gemini 3.1 Flash-Lite Low cost, high volume, fast responses'),
             self::GEMINI_3_1_FLASH_LIVE_PREVIEW    => __('Gemini 3.1 Flash Live Preview Low-latency audio-to-audio model for real-time dialogue'),
             self::GEMINI_EMBEDDING_EXP             => __('Gemini Embedding Measuring the relatedness of text strings'),
             self::GEMINI_TEXT_EMBEDDING_004        => __('Gemini Text Embeding 004'),
@@ -1292,6 +1295,7 @@ enum EntityEnum: string
             self::GEMINI_1_5_PRO,
             self::GEMINI_1_5_FLASH,
             self::GEMINI_3_FLASH,
+            self::GEMINI_3_1_FLASH_LITE,
             self::GEMINI_3_1_FLASH_LIVE_PREVIEW,
             self::GEMINI_EMBEDDING_EXP,
             self::GEMINI_TEXT_EMBEDDING_004,
@@ -1488,6 +1492,7 @@ enum EntityEnum: string
             self::GEMINI_1_5_PRO                   => Gemini\Gemini15ProDriver::class,
             self::GEMINI_1_5_FLASH                 => Gemini\Gemini15FlashDriver::class,
             self::GEMINI_3_FLASH                   => Gemini\Gemini3FlashDriver::class,
+            self::GEMINI_3_1_FLASH_LITE            => Gemini\Gemini31FlashLiteDriver::class,
             self::GEMINI_3_1_FLASH_LIVE_PREVIEW    => Gemini\Gemini31FlashLivePreviewDriver::class,
             self::GEMINI_EMBEDDING_EXP             => Gemini\GeminiEmbeddingExpDriver::class,
             self::GEMINI_TEXT_EMBEDDING_004        => Gemini\GeminiTextEmbeding004Driver::class,
@@ -1749,6 +1754,7 @@ enum EntityEnum: string
             self::GEMINI_EMBEDDING_EXP             => 0.00001,
             self::GEMINI_1_5_FLASH                 => 0.00000051,
             self::GEMINI_3_FLASH                   => 0.00000266,
+            self::GEMINI_3_1_FLASH_LITE            => 0.00000133,
             self::GEMINI_3_1_FLASH_LIVE_PREVIEW    => 0.00000266,
             self::GEMINI_TEXT_EMBEDDING_004        => 0.00001,
 
