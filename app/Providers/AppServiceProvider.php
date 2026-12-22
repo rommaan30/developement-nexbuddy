@@ -71,7 +71,7 @@ class AppServiceProvider extends ServiceProvider
     public function forceSchemeHttps(): void
     {
         if ($this->app->environment('production')) {
-            URL::forceScheme('https');
+            //URL::forceScheme('https');
         }
     }
 

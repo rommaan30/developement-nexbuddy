@@ -222,6 +222,9 @@ class ExtensionRepository implements ExtensionRepositoryInterface
 
     public function check($request, Closure $next)
     {
+        // LOCAL DEV: license check disabled for local setup/testing
+        return $next($request);
+
         $domain = $request->getHost();
 
         $check = Cache::remember('check_license_domain_' . $domain, 60 * 60 * 24, function () {

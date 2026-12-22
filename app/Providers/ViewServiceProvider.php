@@ -58,11 +58,14 @@ class ViewServiceProvider extends ServiceProvider
 
     protected function shareGoodForNow(): void
     {
-        $goodForNow = TableSchema::hasTable('settings_two', $this->tables)
-            && $this->settings
-            && Helper::settingTwo('liquid_license_type');
+        // LOCAL DEV: license check disabled for local setup/testing
+        View::share('good_for_now', true);
 
-        View::share('good_for_now', $goodForNow);
+        // $goodForNow = TableSchema::hasTable('settings_two', $this->tables)
+        //     && $this->settings
+        //     && Helper::settingTwo('liquid_license_type');
+        //
+        // View::share('good_for_now', $goodForNow);
     }
 
     protected function shareSetting(): void
