@@ -35,7 +35,8 @@ class AnthropicGenerator extends Generator
 
         $body = [
             'model'      => $this->entity->value,
-            'max_tokens' => 4096,
+            // Newest Claude models always think; max_tokens covers thinking + answer.
+            'max_tokens' => $this->entity->isClaudeAlwaysThinking() ? 16000 : 4096,
             'messages'   => $messages,
         ];
 
@@ -416,7 +417,7 @@ Rules:
     public function chat(array $data): PromiseInterface|Response
     {
         return $this->client()
-            ->timeout(60)
+            ->timeout($this->entity->isClaudeAlwaysThinking() ? 300 : 60)
             ->post(self::ENDPOINT, $data);
     }
 

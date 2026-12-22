@@ -66,6 +66,10 @@ enum EntityEnum: string
     use StringBackedEnumTrait;
 
     // Anthropic
+    case CLAUDE_OPUS_5_5 = 'claude-opus-5-5';
+    case CLAUDE_SONNET_5_5 = 'claude-sonnet-5-5';
+    case CLAUDE_HAIKU_5_5 = 'claude-haiku-5-5';
+    case CLAUDE_FABLE_5_2 = 'claude-fable-5-2';
     case CLAUDE_FABLE_5 = 'claude-fable-5';
     case CLAUDE_SONNET_4_5 = 'claude-sonnet-4-5-20250929';
     case CLAUDE_SONNET_4_6 = 'claude-sonnet-4-6';
@@ -578,6 +582,33 @@ enum EntityEnum: string
         return $bestEffort;
     }
 
+    /**
+     * Newest Claude models: thinking is always on (adaptive) and cannot be turned off.
+     * Their max_tokens covers thinking + answer, so they need a higher output ceiling.
+     */
+    public function isClaudeAlwaysThinking(): bool
+    {
+        return in_array($this, [
+            self::CLAUDE_OPUS_5_5,
+            self::CLAUDE_SONNET_5_5,
+            self::CLAUDE_HAIKU_5_5,
+            self::CLAUDE_FABLE_5_2,
+        ], true);
+    }
+
+    /**
+     * Newest Claude models that support the server-side refusal fallback
+     * (beta header server-side-fallback-2026-07-01). Haiku 5.5 does not.
+     */
+    public function supportsClaudeServerFallback(): bool
+    {
+        return in_array($this, [
+            self::CLAUDE_OPUS_5_5,
+            self::CLAUDE_SONNET_5_5,
+            self::CLAUDE_FABLE_5_2,
+        ], true);
+    }
+
     public function requiresMaxCompletionTokens(): bool
     {
         return $this->isReasoningModel();
@@ -620,6 +651,10 @@ enum EntityEnum: string
             self::CLAUDE_OPUS_4_7,
             self::CLAUDE_OPUS_4_8 => 0.0333,
             self::CLAUDE_FABLE_5  => 0.0666,
+            self::CLAUDE_FABLE_5_2  => 0.0533,
+            self::CLAUDE_OPUS_5_5   => 0.0267,
+            self::CLAUDE_SONNET_5_5 => 0.0133,
+            self::CLAUDE_HAIKU_5_5  => 0.0007,
             self::CLAUDE_2_1,
             self::CLAUDE_2_0 => 0.0319,
 
@@ -956,6 +991,10 @@ enum EntityEnum: string
             self::SORA_2                      => __('Sora 2 (Flagship video generation with synced audio)'),
             self::SORA_2_PRO                  => __('Sora 2 Pro (Most advanced synced-audio video generation)'),
             // Anthropic
+            self::CLAUDE_OPUS_5_5      => __('Claude Opus 5.5'),
+            self::CLAUDE_SONNET_5_5    => __('Claude Sonnet 5.5'),
+            self::CLAUDE_HAIKU_5_5     => __('Claude Haiku 5.5'),
+            self::CLAUDE_FABLE_5_2     => __('Claude Fable 5.2'),
             self::CLAUDE_FABLE_5       => __('Claude Fable 5'),
             self::CLAUDE_SONNET_4_5    => __('Claude Sonnet 4.5'),
             self::CLAUDE_SONNET_4_6    => __('Claude Sonnet 4.6'),
@@ -1243,6 +1282,10 @@ enum EntityEnum: string
             self::SORA_2_PRO,
             self::GPT_O_4_MINI => EngineEnum::OPEN_AI,
             // Anthropic
+            self::CLAUDE_OPUS_5_5,
+            self::CLAUDE_SONNET_5_5,
+            self::CLAUDE_HAIKU_5_5,
+            self::CLAUDE_FABLE_5_2,
             self::CLAUDE_FABLE_5,
             self::CLAUDE_SONNET_4_5,
             self::CLAUDE_SONNET_4_6,
@@ -1459,6 +1502,10 @@ enum EntityEnum: string
             self::SORA_2_PRO                  => OpenAI\Sora2ProDriver::class,
 
             // Anthropic
+            self::CLAUDE_OPUS_5_5      => Anthropic\ClaudeOpus55Driver::class,
+            self::CLAUDE_SONNET_5_5    => Anthropic\ClaudeSonnet55Driver::class,
+            self::CLAUDE_HAIKU_5_5     => Anthropic\ClaudeHaiku55Driver::class,
+            self::CLAUDE_FABLE_5_2     => Anthropic\ClaudeFable52Driver::class,
             self::CLAUDE_FABLE_5       => Anthropic\ClaudeFable5Driver::class,
             self::CLAUDE_SONNET_4_5    => Anthropic\ClaudeSonnet45Driver::class,
             self::CLAUDE_SONNET_4_6    => Anthropic\ClaudeSonnet46Driver::class,
@@ -1718,7 +1765,11 @@ enum EntityEnum: string
             self::SORA_2                      => 0.10,
             self::SORA_2_PRO                  => 0.50,
 
-            // Anthropic
+            // Anthropic (newest models: output price per token)
+            self::CLAUDE_FABLE_5_2  => 0.00004,
+            self::CLAUDE_OPUS_5_5   => 0.00002,
+            self::CLAUDE_SONNET_5_5 => 0.00001,
+            self::CLAUDE_HAIKU_5_5  => 0.0000005,
             self::CLAUDE_FABLE_5, self::CLAUDE_SONNET_4_5, self::CLAUDE_SONNET_4_6, self::CLAUDE_OPUS_4_8, self::CLAUDE_OPUS_4_7, self::CLAUDE_OPUS_4_6, self::CLAUDE_OPUS_4_1, self::CLAUDE_OPUS_4_5, self::CLAUDE_OPUS_4, self::CLAUDE_SONNET_4, self::CLAUDE_3_7_SONNET, self::CLAUDE_3_5_SONNET_V2, self::CLAUDE_3_5_SONNET, self::CLAUDE_3_SONNET => 0.000015,
             self::CLAUDE_3_5_HAIKU => 0.000003,
             self::CLAUDE_3_OPUS    => 0.000015,

@@ -2037,15 +2037,28 @@ class StreamService
                         ];
                     }
 
-                    $data = $client->setStream(true)
-                        ->setSystem($system)
-                        ->setTools($skillTools)
-                        ->setMessages(array_values($historyMessages))
-                        ->stream()
-                        ->body();
+                    // Only the newest Claude models are sent by name; every other model keeps using the admin default as before.
+                    $selectedModel = $driver->enum()->isClaudeAlwaysThinking() ? $driver->enum()->value : null;
+
+                    $data = $this->anthropicResponseBody(
+                        $client->setStream(true)
+                            ->setModel($selectedModel)
+                            ->setSystem($system)
+                            ->setTools($skillTools)
+                            ->setMessages(array_values($historyMessages))
+                            ->stream()
+                    );
+
+                    if ($data === null) {
+                        $this->emitStreamChunk(__('Something went wrong. Please try again later.'));
+                        $data = '';
+                    }
 
                     $toolUseBlock = null;
                     $toolUseInput = '';
+                    // Thinking blocks of the current reply (newest Claude models). They must be sent back unchanged with a tool result.
+                    $thinkingBlocks = [];
+                    $refused = false;
 
                     foreach (explode("\n", $data) as $chunk) {
                         if (strlen($chunk) < 6) {
@@ -2056,6 +2069,27 @@ class StreamService
                         }
                         $chunk = str_replace('data: {', '{', $chunk);
                         $jsonData = json_decode($chunk, false, 512, JSON_THROW_ON_ERROR);
+
+                        if (($jsonData->delta->stop_reason ?? null) === 'refusal') {
+                            $refused = true;
+                        }
+
+                        // Collect thinking blocks (with signature) so a tool follow-up can pass them back unchanged
+                        if (($jsonData->type ?? null) === 'content_block_start' && in_array($jsonData->content_block->type ?? null, ['thinking', 'redacted_thinking'], true)) {
+                            $thinkingBlocks[$jsonData->index ?? count($thinkingBlocks)] = json_decode(json_encode($jsonData->content_block), true);
+
+                            continue;
+                        }
+                        if (($jsonData->type ?? null) === 'content_block_delta' && isset($thinkingBlocks[$jsonData->index ?? -1])) {
+                            $idx = $jsonData->index;
+                            if (($jsonData->delta->type ?? null) === 'thinking_delta') {
+                                $thinkingBlocks[$idx]['thinking'] = ($thinkingBlocks[$idx]['thinking'] ?? '') . ($jsonData->delta->thinking ?? '');
+                            } elseif (($jsonData->delta->type ?? null) === 'signature_delta') {
+                                $thinkingBlocks[$idx]['signature'] = ($thinkingBlocks[$idx]['signature'] ?? '') . ($jsonData->delta->signature ?? '');
+                            }
+
+                            continue;
+                        }
 
                         // Detect tool_use blocks
                         if (isset($jsonData->type) && $jsonData->type === 'content_block_start' && isset($jsonData->content_block->type) && $jsonData->content_block->type === 'tool_use') {
@@ -2082,6 +2116,7 @@ class StreamService
                                     $followUpMessages[] = [
                                         'role'    => 'assistant',
                                         'content' => [
+                                            ...array_values($thinkingBlocks),
                                             ['type' => 'tool_use', 'id' => $toolUseBlock->id, 'name' => $functionName, 'input' => json_decode($toolUseInput ?: '{}', true) ?: new stdClass],
                                         ],
                                     ];
@@ -2092,12 +2127,14 @@ class StreamService
                                         ],
                                     ];
 
-                                    $followUpData = $client->setStream(true)
-                                        ->setSystem($system)
-                                        ->setTools([])
-                                        ->setMessages($followUpMessages)
-                                        ->stream()
-                                        ->body();
+                                    $followUpData = $this->anthropicResponseBody(
+                                        $client->setStream(true)
+                                            ->setModel($selectedModel)
+                                            ->setSystem($system)
+                                            ->setTools([])
+                                            ->setMessages($followUpMessages)
+                                            ->stream()
+                                    ) ?? '';
 
                                     foreach (explode("\n", $followUpData) as $followChunk) {
                                         if (strlen($followChunk) < 6) {
@@ -2135,6 +2172,10 @@ class StreamService
                         if (connection_aborted()) {
                             break;
                         }
+                    }
+
+                    if ($refused && $responsedText === '') {
+                        $this->emitStreamChunk(__('Claude declined to answer this request. Please rephrase it and try again.'));
                     }
                 }
             } else {
@@ -2260,11 +2301,23 @@ class StreamService
                 }
 
             } else {
-                $data = $client->setStream(true)
-                    ->setSystem($system)
-                    ->setMessages(array_values($historyMessages))
-                    ->stream()
-                    ->body();
+                // Only the newest Claude models are sent by name; every other model keeps using the admin default as before.
+                $data = $this->anthropicResponseBody(
+                    $client->setStream(true)
+                        ->setModel($driver->enum()->isClaudeAlwaysThinking() ? $driver->enum()->value : null)
+                        ->setSystem($system)
+                        ->setMessages(array_values($historyMessages))
+                        ->stream()
+                );
+                if ($data === null) {
+                    echo PHP_EOL;
+                    echo "event: data\n";
+                    echo 'data: ' . __('Something went wrong. Please try again later.');
+                    echo "\n\n";
+                    $this->safeFlush();
+                    $data = '';
+                }
+                $refused = false;
                 foreach (explode("\n", $data) as $chunk) {
                     if (strlen($chunk) < 6) {
                         continue;
@@ -2273,6 +2326,9 @@ class StreamService
                         continue;
                     }
                     $chunk = str_replace('data: {', '{', $chunk);
+                    if ((json_decode($chunk, false, 512, JSON_THROW_ON_ERROR)->delta->stop_reason ?? null) === 'refusal') {
+                        $refused = true;
+                    }
                     if (isset(json_decode($chunk, false, 512, JSON_THROW_ON_ERROR)->delta->text)) {
                         $message = json_decode($chunk, false, 512, JSON_THROW_ON_ERROR)->delta->text;
                         $messageFix = str_replace(["\r\n", "\r", "\n"], '<br/>', $message);
@@ -2289,6 +2345,13 @@ class StreamService
                     if (connection_aborted()) {
                         break;
                     }
+                }
+                if ($refused && $responsedText === '') {
+                    echo PHP_EOL;
+                    echo "event: data\n";
+                    echo 'data: ' . __('Claude declined to answer this request. Please rephrase it and try again.');
+                    echo "\n\n";
+                    $this->safeFlush();
                 }
                 echo "event: stop\n";
                 echo 'data: [DONE]';
@@ -2763,6 +2826,24 @@ class StreamService
             'Connection'        => 'keep-alive',
             'Content-Type'      => 'text/event-stream',
         ]);
+    }
+
+    /**
+     * Body of a Claude (Anthropic) streaming response, or null when the API returned an error
+     * (bad key, unknown model, retention requirement, ...). Before, an error produced an empty reply with no trace.
+     */
+    private function anthropicResponseBody($response): ?string
+    {
+        if ($response->failed()) {
+            Log::error('Anthropic API request failed', [
+                'status' => $response->status(),
+                'body'   => $response->body(),
+            ]);
+
+            return null;
+        }
+
+        return $response->body();
     }
 
     private function anthropicBedrockResponse($responseBody): array
