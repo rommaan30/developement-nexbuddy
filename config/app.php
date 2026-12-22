@@ -105,6 +105,9 @@ return [
 
     'asset_url' => env('ASSET_URL', '/'),
 
+    // Force https:// links in production. Set FORCE_HTTPS=false in .env for a local site without SSL.
+    'force_https' => (bool) env('FORCE_HTTPS', true),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
