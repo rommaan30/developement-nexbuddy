@@ -24,6 +24,8 @@ class AnthropicService
 
     public array $tools = [];
 
+    public ?array $toolChoice = null;
+
     /**
      * Model to call. Only set for the newest Claude models (see StreamService);
      * when null, the admin default (anthropic_default_model) is used exactly as before.
@@ -61,6 +63,10 @@ class AnthropicService
 
         if ($hasTools) {
             $body['tools'] = $this->tools;
+
+            if ($this->toolChoice) {
+                $body['tool_choice'] = $this->toolChoice;
+            }
         }
 
         // Newest Claude models only; every other model is sent exactly as before.
@@ -149,6 +155,13 @@ class AnthropicService
     public function setTools(array $tools): self
     {
         $this->tools = $tools;
+
+        return $this;
+    }
+
+    public function setToolChoice(?array $toolChoice): self
+    {
+        $this->toolChoice = $toolChoice;
 
         return $this;
     }

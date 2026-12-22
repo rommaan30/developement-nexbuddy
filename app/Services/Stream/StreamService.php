@@ -2131,7 +2131,9 @@ class StreamService
                                         $client->setStream(true)
                                             ->setModel($selectedModel)
                                             ->setSystem($system)
-                                            ->setTools([])
+                                            // Newest models: thinking blocks are only valid with the same tools list, so keep it and forbid new calls.
+                                            ->setTools($selectedModel ? $skillTools : [])
+                                            ->setToolChoice($selectedModel ? ['type' => 'none'] : null)
                                             ->setMessages($followUpMessages)
                                             ->stream()
                                     ) ?? '';

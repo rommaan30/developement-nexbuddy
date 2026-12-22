@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Psr\Http\Message\StreamInterface;
 
 class AnthropicGenerator extends Generator
@@ -127,9 +128,24 @@ class AnthropicGenerator extends Generator
                 // Make final call with tool results
                 $body['messages'] = $messages;
                 $body['stream'] = true;
-                unset($body['tools']);
 
-                $response = $this->chat($body)->toPsrResponse();
+                if ($this->entity->isClaudeAlwaysThinking()) {
+                    // Thinking blocks are only valid with the same tools list, so keep it and just forbid new calls.
+                    $body['tool_choice'] = ['type' => 'none'];
+                } else {
+                    unset($body['tools']);
+                }
+
+                $followUp = $this->chat($body);
+
+                if ($followUp->failed()) {
+                    Log::error('Chatbot Anthropic follow-up request failed', [
+                        'status' => $followUp->status(),
+                        'body'   => $followUp->body(),
+                    ]);
+                }
+
+                $response = $followUp->toPsrResponse();
 
                 $text = '';
 
